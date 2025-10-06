@@ -37,7 +37,7 @@ public class TipCalculatorController {
     private TextField totalTextField;
 
     // calculates and displays the tip and total amounts
-    @FXML
+    /*@FXML
     private void calculateButtonPressed(ActionEvent event) {
         try {
             BigDecimal amount = new BigDecimal(amountTextField.getText());
@@ -54,22 +54,47 @@ public class TipCalculatorController {
         }
     }
 
+     */
+
     // called by FXMLLoader to initialize the controller
     public void initialize() {
         // 0-4 rounds down, 5-9 rounds up
         currency.setRoundingMode(RoundingMode.HALF_UP);
 
-        // listener for changes to tipPercentageSlider's value
-        tipPercentageSlider.valueProperty().addListener(
-                new ChangeListener<Number>() {
-                    @Override
-                    public void changed(ObservableValue<? extends Number> ov,
-                                        Number oldValue, Number newValue) {
-                        tipPercentage =
-                                BigDecimal.valueOf(newValue.intValue() / 100.0);
-                        tipPercentageLabel.setText(percent.format(tipPercentage));
-                    }
-                }
+
+        // Bind tip percentage label to slider value
+        tipPercentageLabel.textProperty().bind(
+                javafx.beans.binding.Bindings.createStringBinding(() ->
+                                String.format("%d%%", (int) Math.round(tipPercentageSlider.getValue())),
+                        tipPercentageSlider.valueProperty()
+                )
         );
+
+        // Listener for slider changes
+        tipPercentageSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            tipPercentage = BigDecimal.valueOf(Math.round(newVal.doubleValue()) / 100.0);
+            calculateTipAndTotal();
+        });
+
+        // Listener for bill amount changes
+        amountTextField.textProperty().addListener((obs, oldVal, newVal) -> {
+            calculateTipAndTotal();
+        });
+
     }
+
+    private void calculateTipAndTotal() {
+        try {
+            BigDecimal amount = new BigDecimal(amountTextField.getText());
+            BigDecimal tip = amount.multiply(tipPercentage);
+            BigDecimal total = amount.add(tip);
+
+            tipTextField.setText(currency.format(tip));
+            totalTextField.setText(currency.format(total));
+        } catch (NumberFormatException ex) {
+            tipTextField.setText("");
+            totalTextField.setText("");
+        }
+    }
+
 }
